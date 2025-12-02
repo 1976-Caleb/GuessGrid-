@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GuessGrid — Congratulations!</title>
+<style>
+  :root {
+    --bg: #f2f2f2;
+    --text: #111;
+    --btn-bg: #538d4e;
+    --btn-hover: #40703a;
+    --btn-text: #fff;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    text-align: center;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 2.5rem;
+    margin-bottom: 10px;
+  }
+  p {
+    font-size: 1.2rem;
+    margin-bottom: 30px;
+  }
+  button {
+    padding: 12px 24px;
+    font-size: 1rem;
+    font-weight: bold;
+    border: none;
+    border-radius: 8px;
+    background: var(--btn-bg);
+    color: var(--btn-text);
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  button:hover {
+    background: var(--btn-hover);
+  }
+</style>
+</head>
+<body>
+
+<h1>🎉 Congratulations! 🎉</h1>
+<p>You guessed the word correctly!</p>
+<p id="solution-word"></p>
+<button id="play-again-btn">Play Again</button>
+
+<script>
+// Fetch the last solution from localStorage
+const solution = localStorage.getItem('solution') || 'WORD';
+document.getElementById('solution-word').textContent = "The word was: " + solution;
+
+// Play Again button redirects back to index.html
+document.getElementById('play-again-btn').onclick = () => {
+  // Reset attempts
+  localStorage.removeItem('attempts');
+  // Pick a new solution if needed
+  window.location.href = 'game.html';
+};
+</script>
+
+</body>
+</html>

@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
+<title>GuessGrid - Home</title>
+
+<style>
+
+  body {
+    margin: 0;
+    background: #ffffff;
+    color: #fff;
+    font-family: system-ui, sans-serif;
+
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100vh;
+  }
+
+  /* MAIN HOME SCREEN BOX */
+  #home-screen {
+    background: #1c2533;
+    padding: 40px 30px;
+    border-radius: 12px;
+    text-align: center;
+    max-width: 450px;
+    box-shadow: 0 0 20px rgba(0,0,0,0.5);
+
+    margin: auto; /* centers box vertically */
+  }
+
+  #home-screen h1 {
+    margin: 0 0 10px;
+    font-size: 32px;
+    font-weight: 700;
+  }
+
+  .divider {
+    width: 80%;
+    height: 1px;
+    background: #3a3f46;
+    margin: 10px auto 20px;
+  }
+
+  #home-screen p {
+    font-size: 16px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    color: #e6e6e6;
+  }
+
+  /* MINI WORDLE EXAMPLE */
+  .mini-board {
+    display: grid;
+    gap: 4px;
+    margin-bottom: 20px;
+    justify-content: center;
+  }
+
+  .mini-row {
+    display: grid;
+    grid-template-columns: repeat(5, 40px);
+    gap: 4px;
+  }
+
+  .mini-cell {
+    width: 40px;
+    height: 40px;
+    border-radius: 4px;
+    background: #3a3f46;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-weight: 700;
+    font-size: 18px;
+    color: #fff;
+  }
+
+  .correct { background: #538d4e; }
+  .present { background: #b59f3b; }
+  .absent { background: #3a3f46; }
+
+  /* PLAY BUTTON */
+  #home-screen button {
+    padding: 12px 24px;
+    font-size: 18px;
+    border-radius: 80px;
+    border: none;
+    background: #538d4e;
+    color: #fff;
+    cursor: pointer;
+    transition: background 0.3s;
+  }
+
+  #home-screen button:hover {
+    background: #41773a;
+  }
+
+  /* FOOTER */
+  footer {
+    width: 100%;
+    text-align: center;
+    padding: 10px 0;
+    color: #1c2533;
+    font-weight: 600;
+    font-size: 14px;
+    letter-spacing: 0.5px;
+  }
+
+</style>
+</head>
+
+<body>
+
+<!-- MAIN HOMEPAGE BOX -->
+<div id="home-screen">
+  <h1>Welcome to GuessGrid!</h1>
+  <div class="divider"></div>
+
+  <!-- Mini Gameplay Example -->
+  <div class="mini-board">
+    <div class="mini-row">
+      <div class="mini-cell correct">G</div>
+      <div class="mini-cell absent">U</div>
+      <div class="mini-cell present">E</div>
+      <div class="mini-cell absent">S</div>
+      <div class="mini-cell absent">S</div>
+    </div>
+    <div class="mini-row">
+      <div class="mini-cell absent">G</div>
+      <div class="mini-cell correct">R</div>
+      <div class="mini-cell absent">I</div>
+      <div class="mini-cell present">D</div>
+      <div class="mini-cell absent">!</div>
+    </div>
+  </div>
+
+  <p>
+    Guess the 5-letter word in 6 tries!<br>
+    Green = correct letter & position<br>
+    Yellow = correct letter, wrong position<br>
+    Gray = letter not in the word
+  </p>
+
+  <a href="loading.html">
+    <button class="play-btn">Play</button>
+  </a>
+
+</div>
+
+<!-- FOOTER -->
+<footer>
+  © Ca'leb McCloud Banda
+</footer>
+
+</body>
+</html>

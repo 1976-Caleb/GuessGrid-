@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1" />
+<title>GuessGrid</title>
+<style>
+  :root {
+    /* Light mode default colors */
+    --bg: #f2f2f2;
+    --tile-empty: #e0e0e0;
+    --tile-correct: #538d4e;
+    --tile-present: #b59f3b;
+    --tile-absent: #ccc;
+    --text: #111111;
+    --kbd-bg: #d4d4d4;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px;
+  }
+  header {
+    width: 100%; 
+    max-width: 480px;
+    display: flex; 
+    justify-content: space-between; 
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #ccc;
+  }
+
+  h1 { margin: 0; font-size: 40px; font-weight: 700; }
+  #settings-btn { background: none; border: 0; color: var(--text); font-size: 20px; cursor: pointer; }
+
+  /* SETTINGS MODAL */
+  #settings-modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    backdrop-filter: blur(4px);
+    background: rgba(0,0,0,0.6);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 9999; /* add this */
+}
+
+  
+  .modal-box {
+    background: #ffffff;
+    color: #111;
+    padding: 20px;
+    border-radius: 12px;
+    width: 90%; max-width: 360px;
+  }
+  .setting-row {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 12px 0;
+  }
+
+  /* BOARD */
+  .board {
+    display: grid;
+    grid-template-rows: repeat(6, 1fr);
+    gap: 6px;
+    width: min(90vw, 500px);
+    margin-top: 20px;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .cell {
+    width: 100%; aspect-ratio: 1/1;
+    background: var(--tile-empty);
+    border-radius: 4px;
+    display:flex; align-items:center; justify-content:center;
+    font-size: 26px; font-weight: 700;
+    transform-style: preserve-3d;
+    backface-visibility: hidden;
+  }
+  .correct { background: var(--tile-correct) !important; color: #fff; }
+  .present { background: var(--tile-present) !important; color: #fff; }
+  .absent { background: var(--tile-absent) !important; color: #111; }
+
+  /* FLIP ANIMATION */
+  @keyframes flip {
+    0% { transform: rotateX(0deg); }
+    50% { transform: rotateX(90deg); }
+    100% { transform: rotateX(0deg); }
+  }
+  .flip { animation: flip 0.6s ease forwards; }
+
+  /* KEYBOARD */
+  .keyboard { width: min(90vw, 500px); margin-top: 22px; }
+  .kbd-row { display: flex; justify-content: center; gap: 6px; margin-bottom: 6px; }
+  .key {
+    padding: 16px 12px;
+    background: var(--kbd-bg);
+    border: 0; color: var(--text);
+    border-radius: 6px;
+    font-size: 18px;
+    flex: 1;
+    cursor: pointer;
+  }
+  .wide { flex: 2; }
+
+  #msg { margin-top: 14px; font-size: 16px; text-align: center; min-height: 22px; }
+  .key.correct { background: var(--tile-correct); color: #fff; }
+.key.present { background: var(--tile-present); color: #fff; }
+.key.absent { background: var(--tile-absent); color: #111; }
+
+.header-icons {
+  display: flex;
+  gap: 12px; /* space between icons */
+  align-items: center;
+}
+
+.header-icons button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--text);
+  padding: 4px;
+}
+
+.header-icons svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+  transition: transform 0.2s;
+}
+
+.header-icons button:hover svg {
+  transform: scale(1.2);
+}
+
+</style>
+</head>
+<script src="https://kit.fontawesome.com/a076d05399.js" crossorigin="anonymous"></script>
+
+<body>
+<header>
+  <h1>GuessGrid</h1>
+  <div class="header-icons">
+    <button id="hint-btn" title="Get a hint">
+      <!-- Hint icon (lightbulb) SVG -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M9 18h6M12 2a6 6 0 0 1 6 6c0 3-3 5-3 8H9c0-3-3-5-3-8a6 6 0 0 1 6-6z"></path>
+      </svg>
+    </button>
+
+    <button id="settings-btn" title="Settings">
+      <!-- Gear icon SVG -->
+      <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="3"></circle>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+      </svg>
+    </button>
+  </div>
+</header>
+
+
+<!-- SETTINGS MODAL -->
+<div id="settings-modal">
+  <div class="modal-box">
+    <h2>Settings</h2>
+    <div class="setting-row">
+      <span>Dark Theme</span>
+      <input type="checkbox" id="dark-mode" />
+    </div>
+    <div class="setting-row">
+      <span>Use On‑screen Keyboard</span>
+      <input type="checkbox" id="screen-kbd" checked />
+    </div>
+    <button onclick="closeSettings()" style="margin-top:20px;width:100%;padding:8px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer">Close</button>
+  </div>
+</div>
+
+<!-- BOARD -->
+<div class="board" id="board"></div>
+<div id="msg"></div>
+
+<!-- KEYBOARD -->
+<div class="keyboard" id="keyboard"></div>
+
+<script>
+function save(k,v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+function load(k){ try{ const s = localStorage.getItem(k); return s===null?null:JSON.parse(s); }catch(e){ return null; } }
+
+const WORDS = ["PLANT","CRANE","BRING","SHINE","GLASS","HEART","BREAD","STONE","TRACK","LIGHT","CLOUD","SHARP","GRACE","BLINK","QUICK","CATCH","ABOUT", "ABOVE", "ABUSE", "ACTOR", "ACUTE", "ADMIT", "ADOPT", "ADULT", "AFTER", "AGAIN",
+            "AGENT", "AGREE", "AHEAD", "ALARM", "ALBUM", "ALERT", "ALIKE", "ALIVE", "ALLOW", "ALONE",
+            "ALONG", "ALTER", "ANGEL", "ANGER", "ANGLE", "ANGRY", "APART", "APPLE", "APPLY", "ARENA",
+            "ARGUE", "ARISE", "ARRAY", "ASIDE", "ASSET", "AVOID", "AWARD", "AWARE", "BADLY", "BAKER",
+            "BASES", "BASIC", "BEACH", "BEGAN", "BEING", "BELOW", "BENCH", "BILLY", "BIRTH", "BLACK",
+            "BLAME", "BLIND", "BLOCK", "BLOOD", "BOARD", "BOOST", "BOOTH", "BOUND", "BRAIN", "BRAND",
+            "BRAVE", "BREAD", "BREAK", "BREED", "BRIEF", "BRING", "BROAD", "BROKE", "BROWN", "BUILD",
+            "BUILT", "BUYER", "CABLE", "CALIF", "CARRY", "CATCH", "CAUSE", "CHAIN", "CHAIR", "CHAOS",
+            "CHARM", "CHART", "CHASE", "CHEAP", "CHECK", "CHEST", "CHIEF", "CHILD", "CHINA", "CHOSE",
+            "CIVIL", "CLAIM", "CLASS", "CLEAN", "CLEAR", "CLICK", "CLIMB", "CLOCK", "CLOSE", "CLOUD",
+            "COACH", "COAST", "COULD", "COUNT", "COURT", "COVER", "CRAFT", "CRASH", "CRAZY", "CREAM",
+            "CRIME", "CROSS", "CROWD", "CROWN", "CRUDE", "CURVE", "CYCLE", "DAILY", "DANCE", "DATED",
+            "DEALT", "DEATH", "DEBUT", "DELAY", "DELTA", "DENSE", "DEPOT", "DEPTH", "DERBY", "DIGIT",
+            "DIRTY", "DOESN", "DOING", "DOUBT", "DOZEN", "DRAFT", "DRAMA", "DRANK", "DRAWN", "DREAM",
+            "DRESS", "DRIED", "DRILL", "DRINK", "DRIVE", "DROVE", "DYING", "EAGER", "EARLY", "EARTH",
+            "EIGHT", "EITHER", "ELECT", "ELITE", "EMPTY", "ENEMY", "ENJOY", "ENTER", "ENTRY", "EQUAL",
+            "ERROR", "EVENT", "EVERY", "EXACT", "EXIST", "EXTRA", "FAITH", "FALSE", "FAULT", "FIBER",
+            "FIELD", "FIFTH", "FIFTY", "FIGHT", "FINAL", "FIRST", "FIXED", "FLASH", "FLEET", "FLOOR",
+            "FLUID", "FOCUS", "FORCE", "FORTH", "FORTY", "FORUM", "FOUND", "FRAME", "FRANK", "FRAUD",
+            "FRESH", "FRONT", "FRUIT", "FULLY", "FUNNY", "GIANT", "GIVEN", "GLASS", "GLOBE", "GOING",
+            "GRACE", "GRADE", "GRAND", "GRANT", "GRASS", "GRAVE", "GREAT", "GREEN", "GROSS", "GROUP",
+            "GROWN", "GUARD", "GUESS", "GUEST", "GUIDE", "GUILD", "HABIT", "HAPPY", "HARRY", "HEART",
+            "HEAVY", "HENCE", "HENRY", "HORSE", "HOTEL", "HOUSE", "HUMAN", "IDEAL", "IMAGE", "IMPLY",
+            "INDEX", "INNER", "INPUT", "ISSUE", "JAPAN", "JIMMY", "JOINT", "JONES", "JUDGE", "KNOWN",
+            "LABEL", "LARGE", "LASER", "LATER", "LAUGH", "LAYER", "LEARN", "LEASE", "LEAST", "LEAVE",
+            "LEGAL", "LEMON", "LEVEL", "LEWIS", "LIGHT", "LIMIT", "LINKS", "LIVES", "LOCAL", "LOGIC",
+            "LOOSE", "LOWER", "LUCKY", "LUNCH", "LYING", "MAGIC", "MAJOR", "MAKER", "MARCH", "MARIA",
+            "MATCH", "MAYBE", "MAYOR", "MEANT", "MEDIA", "METAL", "MIGHT", "MINOR", "MINUS", "MIXED",
+            "MODEL", "MONEY", "MONTH", "MORAL", "MOTOR", "MOUNT", "MOUSE", "MOUTH", "MOVED", "MOVIE",
+            "MUSIC", "NEEDS", "NEVER", "NEWLY", "NIGHT", "NOISE", "NORTH", "NOTED", "NOVEL", "NURSE",
+            "OCCUR", "OCEAN", "OFFER", "OFTEN", "ORDER", "OTHER", "OUGHT", "OUTER", "OWNED", "OWNER",
+            "PAINT", "PANEL", "PAPER", "PARIS", "PARTY", "PEACE", "PETER", "PHASE", "PHONE", "PHOTO",
+            "PIANO", "PIECE", "PILOT", "PITCH", "PLACE", "PLAIN", "PLANE", "PLANT", "PLATE", "PLAZA",
+            "POINT", "POUND", "POWER", "PRESS", "PRICE", "PRIDE", "PRIME", "PRINT", "PRIOR", "PRIZE",
+            "PROOF", "PROUD", "PROVE", "QUEEN", "QUICK", "QUIET", "QUITE", "RADIO", "RAISE", "RANGE",
+            "RAPID", "RATIO", "REACH", "READY", "REALM", "REFER", "RELAX", "REPLY", "RIDER", "RIDGE",
+            "RIFLE", "RIGHT", "RIGID", "RIVER", "ROBIN", "ROCKY", "ROGER", "ROMAN", "ROUGH", "ROUND",
+            "ROUTE", "ROYAL", "RURAL", "SCALE", "SCENE", "SCOPE", "SCORE", "SENSE", "SERVE", "SEVEN",
+            "SHALL", "SHAPE", "SHARE", "SHARP", "SHEET", "SHELF", "SHELL", "SHIFT", "SHINE", "SHIRT",
+            "SHOCK", "SHOOT", "SHORT", "SHOWN", "SIGHT", "SILLY", "SIMON", "SINCE", "SIXTH", "SIXTY",
+            "SIZED", "SKILL", "SLASH", "SLEEP", "SLIDE", "SLOPE", "SMALL", "SMART", "SMILE", "SMITH",
+            "SMOKE", "SNAKE", "SOLID", "SOLVE", "SORRY", "SOUND", "SOUTH", "SPACE", "SPARE", "SPEAK",
+            "SPEED", "SPEND", "SPENT", "SPLIT", "SPOKE", "SPORT", "STAFF", "STAGE", "STAKE", "STAND",
+            "START", "STATE", "STEAM", "STEEL", "STEEP", "STEER", "STICK", "STILL", "STOCK", "STONE",
+            "STOOD", "STORE", "STORM", "STORY", "STRIP", "STUCK", "STUDY", "STUFF", "STYLE", "SUGAR",
+            "SUITE", "SUNNY", "SUPER", "SURGE", "SWEET", "SWIFT", "SWING", "SWORD", "TABLE", "TAKEN",
+            "TASTE", "TAXES", "TEACH", "TEENS", "TEETH", "TEMPO", "TERRY", "TEXAS", "THANK", "THEFT",
+            "THEIR", "THEME", "THERE", "THESE", "THICK", "THING", "THINK", "THIRD", "THOSE", "THREE",
+            "THREW", "THROW", "THUMB", "TIGHT", "TIMER", "TITLE", "TODAY", "TOMMY", "TOPIC", "TOTAL",
+            "TOUCH", "TOUGH", "TOWER", "TRACK", "TRADE", "TRAIL", "TRAIN", "TRASH", "TREAT", "TREND",
+            "TRIAL", "TRIBE", "TRICK", "TRIED", "TRIES", "TROOP", "TRUCK", "TRULY", "TRUMP", "TRUST",
+            "TRUTH", "TWICE", "TWINS", "UNCLE", "UNDER", "UNDUE", "UNION", "UNITY", "UNTIL", "UPPER",
+            "UPSET", "URBAN", "USAGE", "USUAL", "VALID", "VALUE", "VIDEO", "VIRUS", "VISIT", "VITAL",
+            "VOCAL", "VOICE", "VOTER", "WAGON", "WASTE", "WATCH", "WATER", "WHEEL", "WHERE", "WHICH",
+            "WHILE", "WHITE", "WHOLE", "WHOSE", "WOMAN", "WOMEN", "WORLD", "WORRY", "WORSE", "WORST",
+            "WORTH", "WOULD", "WOUND", "WRITE", "WRONG", "WROTE", "YIELD", "YOUNG", "YOURS", "YOUTH",
+            "ZEBRA"];
+let solution = load('solution') || pick(WORDS);
+let attempts = load('attempts') || [];
+let darkMode = load('darkMode'); if(darkMode===null) darkMode=false; // light by default
+let screenKbd = load('screenKbd'); if(screenKbd===null) screenKbd=true;
+
+
+// --- Pick a new solution every page load ---
+solution = pick(WORDS);
+attempts = [];
+save('solution', solution);
+save('attempts', attempts);
+
+
+function pick(a){ return a[Math.floor(Math.random()*a.length)]; }
+function $(id){ return document.getElementById(id); }
+
+$('settings-btn').onclick = () => $('settings-modal').style.display = 'flex';
+function closeSettings(){ $('settings-modal').style.display = 'none'; }
+$('dark-mode').checked = darkMode;
+$('screen-kbd').checked = screenKbd;
+
+$('dark-mode').onchange = e => {
+  darkMode = e.target.checked; save('darkMode', darkMode);
+  if(darkMode){
+    document.body.style.background='#000000';
+    document.body.style.color='#fff';
+    document.querySelectorAll('.cell').forEach(c=>c.style.color='#fff');
+  } else {
+    document.body.style.background='#f2f2f2';
+    document.body.style.color='#111';
+    document.querySelectorAll('.cell').forEach(c=>c.style.color='#111');
+  }
+};
+$('screen-kbd').onchange = e => { screenKbd = e.target.checked; save('screenKbd', screenKbd); setKeyboardMode(); };
+
+const board = $('board');
+function initBoard(){ board.innerHTML=''; for(let r=0;r<6;r++){ const row=document.createElement('div'); row.className='row'; for(let c=0;c<5;c++){ const cell=document.createElement('div'); cell.className='cell'; row.appendChild(cell); } board.appendChild(row); } }
+initBoard();
+
+function render(){ const rows=board.querySelectorAll('.row'); for(let r=0;r<attempts.length && r<6;r++){ const guess = attempts[r]; const row = rows[r]; for(let c=0;c<5;c++) row.children[c].textContent = guess[c] || ''; revealRow(row, guess, r*200); } }
+render();
+
+function revealRow(row, guess, delay=0){
+  for(let i=0;i<5;i++){
+    const cell = row.children[i];
+    cell.classList.remove('flip','correct','present','absent');
+    setTimeout(()=>{
+      cell.classList.add('flip');
+      setTimeout(()=>{
+        const ch = guess[i];
+        if(ch===solution[i]) cell.classList.add('correct');
+        else if(solution.includes(ch)) cell.classList.add('present');
+        else cell.classList.add('absent');
+      }, 320);
+    }, delay + i*300);
+  }
+}
+
+const layout=["QWERTYUIOP","ASDFGHJKL","ZXCVBNM"];
+function makeKeyboard(){ const kb=$('keyboard'); kb.innerHTML=''; layout.forEach(row=>{ const div=document.createElement('div'); div.className='kbd-row'; row.split('').forEach(ch=> addKey(div,ch)); if(row==="ZXCVBNM"){ addKey(div,'ENTER',true); addKey(div,'⌫',true); } kb.appendChild(div); }); }
+makeKeyboard();
+
+function addKey(parent,ch,wide=false){ const btn=document.createElement('button'); btn.textContent=ch; btn.className='key'+(wide?' wide':''); btn.onclick=()=> handleKey(ch); parent.appendChild(btn); }
+
+let current = '';
+function updateCurrent(){ const rows=board.querySelectorAll('.row'); const row = rows[attempts.length]; for(let i=0;i<5;i++) row.children[i].textContent = current[i] || ''; }
+
+function submit(){
+  if(current.length!==5){ showMsg('5 letters required'); return; }
+  attempts.push(current); save('attempts', attempts);
+  save('lastPlay', Date.now());
+  const rows=board.querySelectorAll('.row'); const row=rows[attempts.length-1];
+  revealRow(row, current);
+if(current.toUpperCase() === solution.toUpperCase()){ 
+    save('solution', solution); // optional, keeps current word
+    save('attempts', attempts); // optional, saves attempts
+    window.location.href = 'end.html'; // redirect to congratulations screen
+    return; 
+}
+
+  if(attempts.length>=6){ showMsg('Word was '+solution); current=''; updateCurrent(); return; }
+  current=''; updateCurrent();
+}
+
+function handleKey(k){
+  if(k==='ENTER') return submit();
+  if(k==='⌫'){ current=current.slice(0,-1); updateCurrent(); return; }
+  if(current.length<5 && /^[A-Z]$/.test(k)){ current+=k; updateCurrent(); }
+}
+
+function setKeyboardMode(){
+  const kb=$('keyboard'); kb.style.display = screenKbd ? 'block' : 'none';
+  if(screenKbd) window.removeEventListener('keydown', physicalKeyHandler);
+  else window.addEventListener('keydown', physicalKeyHandler);
+}
+
+function physicalKeyHandler(e){
+  const k = e.key.toUpperCase();
+  if(k==='ENTER'){ submit(); e.preventDefault(); }
+  else if(k==='BACKSPACE' || e.key==='Backspace'){ current=current.slice(0,-1); updateCurrent(); e.preventDefault(); }
+  else if(/^[A-Z]$/.test(k)){ if(current.length<5){ current+=k; updateCurrent(); } }
+}
+
+setKeyboardMode();
+$('keyboard').style.display = screenKbd ? 'block' : 'none';
+function showMsg(t){ $('msg').textContent = t; }
+
+function updateKeyboard(guess) {
+  for(let i = 0; i < 5; i++) {
+    const letter = guess[i];
+    const key = document.querySelector(`.key[data-key="${letter}"]`);
+    if(key) {
+      if(letter === solution[i]) {
+        key.classList.add('correct');
+        key.classList.remove('present', 'absent');
+      } else if(solution.includes(letter) && !key.classList.contains('correct')) {
+        key.classList.add('present');
+        key.classList.remove('absent');
+      } else if(!key.classList.contains('correct') && !key.classList.contains('present')) {
+        key.classList.add('absent');
+      }
+    }
+  }
+}
+
+// Modify makeKeyboard to add data attributes
+function addKey(parent,ch,wide=false){
+  const btn = document.createElement('button');
+  btn.textContent=ch;
+  btn.className='key'+(wide?' wide':'');
+  btn.setAttribute('data-key', ch);
+  btn.onclick = ()=> handleKey(ch);
+  parent.appendChild(btn);
+}
+
+</script>
+</body>
+</html>
